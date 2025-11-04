@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Üretim Dashboardu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for stage cells */
+        .stage-empty {
+            background-color: #f3f4f6;
+            color: #9ca3af;
+        }
+        .stage-completed {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .stage-in-progress {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        .fabric-ready-row {
+            background-color: #f0fdf4;
+        }
+        /* Modal backdrop */
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        /* Smooth transitions */
+        .modal-enter {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Header Bar -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-gray-900">Üretim Dashboardu</h1>
+            <button
+                id="createProductBtn"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg shadow-sm transition duration-150 ease-in-out flex items-center gap-2">
+                <span class="text-xl">+</span>
+                <span>Ürün Oluştur</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16">
+            <svg class="mx-auto h-24 w-24 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+            </svg>
+            <h3 class="mt-4 text-lg font-medium text-gray-900">Henüz ürün eklenmedi</h3>
+            <p class="mt-2 text-sm text-gray-500">Sağ üstten 'Ürün Oluştur' butonuna tıklayarak başlayın.</p>
+        </div>
+
+        <!-- Products Table -->
+        <div id="productsTable" class="bg-white shadow-sm rounded-lg overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kumaş</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kesim</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Baskı</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dikim</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ütü</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Teslim</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productListBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Products will be rendered here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Create/Edit Product Modal -->
+    <div id="productModal" class="hidden fixed inset-0 z-50 overflow-y-auto modal-backdrop">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+
+                <!-- Modal Header -->
+                <div class="bg-gray-50 px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-semibold text-gray-900" id="modalTitle">Yeni Ürün Oluştur</h3>
+                </div>
+
+                <!-- Modal Body -->
+                <div class="bg-white px-6 py-4 max-h-96 overflow-y-auto">
+                    <form id="productForm" class="space-y-4">
+
+                        <!-- Model Adı -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Model Adı</label>
+                            <input
+                                type="text"
+                                id="modelAdi"
+                                required
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="Örn: Little Lion Set">
+                        </div>
+
+                        <!-- Açıklama -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Açıklama</label>
+                            <textarea
+                                id="aciklama"
+                                rows="3"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="Ürün hakkında notlar..."></textarea>
+                        </div>
+
+                        <!-- Kumaş Durumu -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Kumaş Durumu</label>
+                            <select
+                                id="kumasDurumu"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="">Seçiniz</option>
+                                <option value="Sipariş">Sipariş</option>
+                                <option value="Kumaş geldi">Kumaş geldi</option>
+                                <option value="Kumaş hazırda var">Kumaş hazırda var</option>
+                            </select>
+                        </div>
+
+                        <!-- Other Stages -->
+                        <div class="border-t border-gray-200 pt-4">
+                            <h4 class="text-sm font-medium text-gray-700 mb-3">Aşama Bilgileri</h4>
+
+                            <!-- Kesim -->
+                            <div class="mb-3">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Kesim</label>
+                                <input
+                                    type="text"
+                                    id="kesimNote"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    placeholder="Örn: 18.01.2025 - Kesim yapıldı">
+                            </div>
+
+                            <!-- Baskı -->
+                            <div class="mb-3">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Baskı</label>
+                                <input
+                                    type="text"
+                                    id="baskiNote"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    placeholder="Örn: 19.05.2025 baskıdan geldi">
+                            </div>
+
+                            <!-- Dikim -->
+                            <div class="mb-3">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Dikim</label>
+                                <input
+                                    type="text"
+                                    id="dikimNote"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    placeholder="Örn: 20.01.2025 - Dikim tamamlandı">
+                            </div>
+
+                            <!-- Ütü -->
+                            <div class="mb-3">
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Ütü</label>
+                                <input
+                                    type="text"
+                                    id="utuNote"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    placeholder="Örn: 21.01.2025 - Ütü yapıldı">
+                            </div>
+
+                            <!-- Teslim -->
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 mb-1">Teslim</label>
+                                <input
+                                    type="text"
+                                    id="teslimNote"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    placeholder="Örn: 22.01.2025 - Teslim edildi">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-end gap-3">
+                    <button
+                        id="cancelModalBtn"
+                        type="button"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                        İptal
+                    </button>
+                    <button
+                        id="saveProductBtn"
+                        type="button"
+                        class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
+                        Kaydet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Detail Drawer -->
+    <div id="productDetailDrawer" class="hidden fixed inset-0 z-50 overflow-hidden">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute inset-0 bg-gray-500 bg-opacity-75 transition-opacity modal-backdrop" id="drawerBackdrop"></div>
+
+            <div class="fixed inset-y-0 right-0 pl-10 max-w-full flex">
+                <div class="w-screen max-w-md">
+                    <div class="h-full flex flex-col bg-white shadow-xl overflow-y-scroll">
+
+                        <!-- Drawer Header -->
+                        <div class="px-6 py-6 bg-gray-50 border-b border-gray-200">
+                            <div class="flex items-start justify-between">
+                                <h2 class="text-lg font-semibold text-gray-900" id="detailProductName">Ürün Detayı</h2>
+                                <button
+                                    id="closeDrawerBtn"
+                                    class="rounded-md text-gray-400 hover:text-gray-500 focus:outline-none">
+                                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <p class="mt-1 text-sm text-gray-500" id="detailProductDesc"></p>
+                        </div>
+
+                        <!-- Drawer Body -->
+                        <div class="flex-1 px-6 py-6">
+                            <div class="space-y-6" id="detailStagesContainer">
+                                <!-- Stages will be rendered here -->
+                            </div>
+                        </div>
+
+                        <!-- Drawer Footer -->
+                        <div class="px-6 py-4 bg-gray-50 border-t border-gray-200">
+                            <button
+                                id="saveDetailBtn"
+                                class="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
+                                Değişiklikleri Kaydet
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ============================================
+        // APPLICATION STATE & CONSTANTS
+        // ============================================
+
+        const STORAGE_KEY = 'uretimDashboard.products';
+        const STAGES = ['kumas', 'kesim', 'baski', 'dikim', 'utu', 'teslim'];
+        const STAGE_LABELS = {
+            kumas: 'Kumaş',
+            kesim: 'Kesim',
+            baski: 'Baskı',
+            dikim: 'Dikim',
+            utu: 'Ütü',
+            teslim: 'Teslim'
+        };
+
+        // Global state
+        let products = [];
+        let currentEditingProductId = null;
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+
+        /**
+         * Load products from localStorage
+         * @returns {Array} Array of product objects
+         */
+        function loadProductsFromLocalStorage() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                return data ? JSON.parse(data) : [];
+            } catch (error) {
+                console.error('Error loading products from localStorage:', error);
+                return [];
+            }
+        }
+
+        /**
+         * Save products to localStorage
+         * @param {Array} products - Array of product objects to save
+         */
+        function saveProductsToLocalStorage(products) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+            } catch (error) {
+                console.error('Error saving products to localStorage:', error);
+                alert('Veri kaydedilemedi. Lütfen tekrar deneyin.');
+            }
+        }
+
+        /**
+         * Generate a unique ID for new products
+         * @returns {string} Unique ID
+         */
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        /**
+         * Check if a stage has content (completed or in progress)
+         * @param {Object} stage - Stage object with status, note, date
+         * @returns {boolean} True if stage has content
+         */
+        function hasStageContent(stage) {
+            return stage && (stage.status || stage.note || stage.date);
+        }
+
+        /**
+         * Check if stage text indicates completion
+         * @param {string} text - Stage text to check
+         * @returns {boolean} True if text indicates completion
+         */
+        function isStageCompleted(text) {
+            if (!text) return false;
+            const completedKeywords = ['yapıldı', 'geldi', 'gitti', 'tamamlandı', 'edildi', 'var'];
+            return completedKeywords.some(keyword => text.toLowerCase().includes(keyword));
+        }
+
+        /**
+         * Get CSS class for stage cell based on content
+         * @param {Object} stage - Stage object
+         * @returns {string} CSS class name
+         */
+        function getStageCellClass(stage) {
+            if (!hasStageContent(stage)) {
+                return 'stage-empty';
+            }
+
+            const text = [stage.status, stage.note, stage.date].filter(Boolean).join(' ');
+            if (isStageCompleted(text)) {
+                return 'stage-completed';
+            }
+
+            return 'stage-in-progress';
+        }
+
+        /**
+         * Format stage content for display
+         * @param {Object} stage - Stage object
+         * @returns {string} Formatted text
+         */
+        function formatStageContent(stage) {
+            if (!hasStageContent(stage)) {
+                return '-';
+            }
+
+            const parts = [];
+            if (stage.status) parts.push(stage.status);
+            if (stage.date) parts.push(stage.date);
+            if (stage.note) parts.push(stage.note);
+
+            return parts.join(' - ') || '-';
+        }
+
+        /**
+         * Check if product has "Kumaş hazırda var" status
+         * @param {Object} product - Product object
+         * @returns {boolean} True if fabric is ready
+         */
+        function isFabricReady(product) {
+            return product.stages.kumas &&
+                   product.stages.kumas.status === 'Kumaş hazırda var';
+        }
+
+        // ============================================
+        // RENDERING FUNCTIONS
+        // ============================================
+
+        /**
+         * Render the products list table
+         */
+        function renderProductList() {
+            const tbody = document.getElementById('productListBody');
+            const emptyState = document.getElementById('emptyState');
+            const table = document.getElementById('productsTable');
+
+            // Show empty state if no products
+            if (products.length === 0) {
+                emptyState.classList.remove('hidden');
+                table.classList.add('hidden');
+                return;
+            }
+
+            // Hide empty state and show table
+            emptyState.classList.add('hidden');
+            table.classList.remove('hidden');
+
+            // Sort products by creation date (newest first)
+            const sortedProducts = [...products].sort((a, b) =>
+                new Date(b.createdAt) - new Date(a.createdAt)
+            );
+
+            // Generate table rows
+            tbody.innerHTML = sortedProducts.map(product => {
+                const fabricReady = isFabricReady(product);
+                const rowClass = fabricReady ? 'fabric-ready-row cursor-pointer hover:bg-green-100' : 'cursor-pointer hover:bg-gray-50';
+
+                return `
+                    <tr class="${rowClass} transition" onclick="openProductDetail('${product.id}')">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="flex-shrink-0 h-12 w-12 bg-gray-200 rounded-lg flex items-center justify-center">
+                                    <svg class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                </div>
+                                <div class="ml-4">
+                                    <div class="text-sm font-medium text-gray-900">${product.modelAdi}</div>
+                                    ${product.aciklama ? `<div class="text-xs text-gray-500">${product.aciklama.substring(0, 40)}${product.aciklama.length > 40 ? '...' : ''}</div>` : ''}
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm ${getStageCellClass(product.stages.kumas)} px-3 py-2 rounded-md">
+                                ${formatStageContent(product.stages.kumas)}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm ${getStageCellClass(product.stages.kesim)} px-3 py-2 rounded-md">
+                                ${formatStageContent(product.stages.kesim)}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm ${getStageCellClass(product.stages.baski)} px-3 py-2 rounded-md">
+                                ${formatStageContent(product.stages.baski)}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm ${getStageCellClass(product.stages.dikim)} px-3 py-2 rounded-md">
+                                ${formatStageContent(product.stages.dikim)}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm ${getStageCellClass(product.stages.utu)} px-3 py-2 rounded-md">
+                                ${formatStageContent(product.stages.utu)}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm ${getStageCellClass(product.stages.teslim)} px-3 py-2 rounded-md">
+                                ${formatStageContent(product.stages.teslim)}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Open the product creation/edit modal
+         * @param {string|null} productId - ID of product to edit, or null for new product
+         */
+        function openProductModal(productId = null) {
+            const modal = document.getElementById('productModal');
+            const modalTitle = document.getElementById('modalTitle');
+
+            currentEditingProductId = productId;
+
+            if (productId) {
+                // Edit mode
+                const product = products.find(p => p.id === productId);
+                if (!product) return;
+
+                modalTitle.textContent = 'Ürün Düzenle';
+                document.getElementById('modelAdi').value = product.modelAdi;
+                document.getElementById('aciklama').value = product.aciklama || '';
+                document.getElementById('kumasDurumu').value = product.stages.kumas?.status || '';
+                document.getElementById('kesimNote').value = formatStageContent(product.stages.kesim);
+                document.getElementById('baskiNote').value = formatStageContent(product.stages.baski);
+                document.getElementById('dikimNote').value = formatStageContent(product.stages.dikim);
+                document.getElementById('utuNote').value = formatStageContent(product.stages.utu);
+                document.getElementById('teslimNote').value = formatStageContent(product.stages.teslim);
+            } else {
+                // Create mode
+                modalTitle.textContent = 'Yeni Ürün Oluştur';
+                document.getElementById('productForm').reset();
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('modal-enter');
+        }
+
+        /**
+         * Close the product modal
+         */
+        function closeProductModal() {
+            const modal = document.getElementById('productModal');
+            modal.classList.add('hidden');
+            currentEditingProductId = null;
+        }
+
+        /**
+         * Save product from modal form
+         */
+        function saveProduct() {
+            const modelAdi = document.getElementById('modelAdi').value.trim();
+            if (!modelAdi) {
+                alert('Model adı zorunludur!');
+                return;
+            }
+
+            const productData = {
+                modelAdi,
+                aciklama: document.getElementById('aciklama').value.trim(),
+                stages: {
+                    kumas: {
+                        status: document.getElementById('kumasDurumu').value,
+                        note: '',
+                        date: ''
+                    },
+                    kesim: parseStageInput(document.getElementById('kesimNote').value),
+                    baski: parseStageInput(document.getElementById('baskiNote').value),
+                    dikim: parseStageInput(document.getElementById('dikimNote').value),
+                    utu: parseStageInput(document.getElementById('utuNote').value),
+                    teslim: parseStageInput(document.getElementById('teslimNote').value)
+                }
+            };
+
+            if (currentEditingProductId) {
+                // Update existing product
+                const index = products.findIndex(p => p.id === currentEditingProductId);
+                if (index !== -1) {
+                    products[index] = {
+                        ...products[index],
+                        ...productData
+                    };
+                }
+            } else {
+                // Create new product
+                const newProduct = {
+                    id: generateId(),
+                    ...productData,
+                    createdAt: new Date().toISOString()
+                };
+                products.push(newProduct);
+            }
+
+            saveProductsToLocalStorage(products);
+            renderProductList();
+            closeProductModal();
+        }
+
+        /**
+         * Parse stage input text into stage object
+         * @param {string} input - User input text
+         * @returns {Object} Stage object with status, note, date
+         */
+        function parseStageInput(input) {
+            if (!input || input === '-') {
+                return { status: '', note: '', date: '' };
+            }
+
+            // Try to extract date pattern (DD.MM.YYYY or similar)
+            const dateMatch = input.match(/\d{1,2}\.\d{1,2}\.\d{4}/);
+            const date = dateMatch ? dateMatch[0] : '';
+
+            return {
+                status: '',
+                note: input.trim(),
+                date: date
+            };
+        }
+
+        /**
+         * Open product detail drawer
+         * @param {string} productId - ID of product to show
+         */
+        function openProductDetail(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            currentEditingProductId = productId;
+
+            // Set header info
+            document.getElementById('detailProductName').textContent = product.modelAdi;
+            document.getElementById('detailProductDesc').textContent = product.aciklama || 'Açıklama yok';
+
+            // Render stages
+            const container = document.getElementById('detailStagesContainer');
+            container.innerHTML = STAGES.map(stageKey => {
+                const stage = product.stages[stageKey];
+                const label = STAGE_LABELS[stageKey];
+
+                if (stageKey === 'kumas') {
+                    return `
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <h3 class="text-sm font-semibold text-gray-700 mb-3">${label}</h3>
+                            <div>
+                                <label class="block text-xs text-gray-600 mb-1">Durum</label>
+                                <select
+                                    id="detail_${stageKey}_status"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <option value="">Seçiniz</option>
+                                    <option value="Sipariş" ${stage?.status === 'Sipariş' ? 'selected' : ''}>Sipariş</option>
+                                    <option value="Kumaş geldi" ${stage?.status === 'Kumaş geldi' ? 'selected' : ''}>Kumaş geldi</option>
+                                    <option value="Kumaş hazırda var" ${stage?.status === 'Kumaş hazırda var' ? 'selected' : ''}>Kumaş hazırda var</option>
+                                </select>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <h3 class="text-sm font-semibold text-gray-700 mb-3">${label}</h3>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Not / Tarih</label>
+                            <input
+                                type="text"
+                                id="detail_${stageKey}_note"
+                                value="${formatStageContent(stage) !== '-' ? formatStageContent(stage) : ''}"
+                                class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                placeholder="Örn: 18.01.2025 - Tamamlandı">
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Show drawer
+            const drawer = document.getElementById('productDetailDrawer');
+            drawer.classList.remove('hidden');
+            drawer.classList.add('modal-enter');
+        }
+
+        /**
+         * Close product detail drawer
+         */
+        function closeProductDetail() {
+            const drawer = document.getElementById('productDetailDrawer');
+            drawer.classList.add('hidden');
+            currentEditingProductId = null;
+        }
+
+        /**
+         * Save changes from product detail drawer
+         */
+        function saveProductDetail() {
+            if (!currentEditingProductId) return;
+
+            const product = products.find(p => p.id === currentEditingProductId);
+            if (!product) return;
+
+            // Update stages from form
+            product.stages.kumas = {
+                status: document.getElementById('detail_kumas_status').value,
+                note: '',
+                date: ''
+            };
+
+            ['kesim', 'baski', 'dikim', 'utu', 'teslim'].forEach(stageKey => {
+                const noteInput = document.getElementById(`detail_${stageKey}_note`).value;
+                product.stages[stageKey] = parseStageInput(noteInput);
+            });
+
+            saveProductsToLocalStorage(products);
+            renderProductList();
+            closeProductDetail();
+        }
+
+        /**
+         * Update a specific stage of a product
+         * @param {string} productId - Product ID
+         * @param {string} stageKey - Stage key (kumas, kesim, etc.)
+         * @param {Object} newData - New stage data
+         */
+        function updateStage(productId, stageKey, newData) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            product.stages[stageKey] = { ...product.stages[stageKey], ...newData };
+            saveProductsToLocalStorage(products);
+            renderProductList();
+        }
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+
+        // Create Product Button
+        document.getElementById('createProductBtn').addEventListener('click', () => {
+            openProductModal();
+        });
+
+        // Cancel Modal Button
+        document.getElementById('cancelModalBtn').addEventListener('click', closeProductModal);
+
+        // Save Product Button
+        document.getElementById('saveProductBtn').addEventListener('click', saveProduct);
+
+        // Close Drawer Button
+        document.getElementById('closeDrawerBtn').addEventListener('click', closeProductDetail);
+
+        // Drawer Backdrop Click
+        document.getElementById('drawerBackdrop').addEventListener('click', closeProductDetail);
+
+        // Save Detail Button
+        document.getElementById('saveDetailBtn').addEventListener('click', saveProductDetail);
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeProductModal();
+                closeProductDetail();
+            }
+        });
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+
+        /**
+         * Initialize the application
+         */
+        function init() {
+            products = loadProductsFromLocalStorage();
+            renderProductList();
+        }
+
+        // Start the app when DOM is ready
+        document.addEventListener('DOMContentLoaded', init);
+
+        // Make functions available globally for onclick handlers
+        window.openProductDetail = openProductDetail;
+        window.updateStage = updateStage;
+
+        // ============================================
+        // TODO: FIREBASE INTEGRATION
+        // ============================================
+
+        // TODO: Replace localStorage with Firebase Firestore
+        // Collection name: products
+        //
+        // Steps to integrate:
+        // 1. Add Firebase SDK scripts to <head>
+        // 2. Initialize Firebase with your config
+        // 3. Replace loadProductsFromLocalStorage() with Firestore query:
+        //    const productsRef = collection(db, 'products');
+        //    const q = query(productsRef, orderBy('createdAt', 'desc'));
+        //    const snapshot = await getDocs(q);
+        // 4. Replace saveProductsToLocalStorage() with Firestore operations:
+        //    - For new products: await addDoc(collection(db, 'products'), productData);
+        //    - For updates: await updateDoc(doc(db, 'products', productId), productData);
+        // 5. Add real-time listener for live updates:
+        //    onSnapshot(q, (snapshot) => {
+        //      products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        //      renderProductList();
+        //    });
+        // 6. Update deleteProduct function to use:
+        //    await deleteDoc(doc(db, 'products', productId));
+    </script>
+
+</body>
+</html>
